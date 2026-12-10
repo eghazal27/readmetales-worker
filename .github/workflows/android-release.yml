@@ -28,8 +28,8 @@ jobs:
       run:
         working-directory: android
     env:
-      # above the old app repo's run numbers (last release used 9) so phones accept the update
-      ANDROID_VERSION_CODE: ${{ github.run_number }}0
+      # "1" prefix keeps codes above 901 (manual 0.11.0 build) and still rising with each run
+      ANDROID_VERSION_CODE: 1${{ github.run_number }}0
       ANDROID_VERSION_NAME: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@v4
@@ -93,7 +93,7 @@ jobs:
           R2_BUCKET: ${{ vars.R2_BUCKET || 'readmetales' }}
           VERSION: ${{ inputs.version }}
           NOTES: ${{ inputs.notes }}
-          CODE: ${{ github.run_number }}0
+          CODE: 1${{ github.run_number }}0
         run: |
           shopt -s nullglob
           apks=(dist/app-release*.apk)
