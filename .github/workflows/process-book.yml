@@ -47,25 +47,29 @@ jobs:
 
       - name: Cache whisper.cpp
         if: inputs.kind != 'check'
-        id: whisper
         uses: actions/cache@v4
         with:
           path: ~/whisper-bin
-          key: whisper-${{ env.WHISPER_TAG }}-${{ runner.os }}
+          key: whisper-${{ env.WHISPER_TAG }}-${{ runner.os }}-${{ runner.arch }}-portable-1
+      # Runners do not all have the same CPU. A binary built for one can be killed at once on another, so the
+      # build targets no particular CPU, and a cached binary that does not start here is built again.
       - name: Build whisper.cpp
-        if: inputs.kind != 'check' && steps.whisper.outputs.cache-hit != 'true'
+        if: inputs.kind != 'check'
         run: |
+          if ~/whisper-bin/whisper-cli --help >/dev/null 2>&1; then echo "cached whisper-cli runs here"; exit 0; fi
+          rm -rf ~/whisper-bin /tmp/whisper.cpp
           git clone -q --depth 1 --branch "$WHISPER_TAG" https://github.com/ggml-org/whisper.cpp /tmp/whisper.cpp
-          cmake -S /tmp/whisper.cpp -B /tmp/whisper.cpp/build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF
+          cmake -S /tmp/whisper.cpp -B /tmp/whisper.cpp/build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON
           cmake --build /tmp/whisper.cpp/build -j"$(nproc)" --target whisper-cli
           mkdir -p ~/whisper-bin && cp /tmp/whisper.cpp/build/bin/whisper-cli ~/whisper-bin/
+          ~/whisper-bin/whisper-cli --help >/dev/null
 
       - name: Cache speech models
         if: inputs.kind != 'check'
         uses: actions/cache@v4
         with:
           path: ~/.cache/readmetales/align/models
-          key: whisper-models-v1
+          key: whisper-models-v2
 
       - name: Python for voice recognition
         if: inputs.kind == 'drama'
